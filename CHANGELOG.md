@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- License is GNU AGPL v3 (full text in `LICENSE`) because the project depends on PyMuPDF, which uses that license.
+
 ### Changed (branch `backend/pymupdf`)
 - **BACKEND-001**: Replaced `pypdf` PDF extraction backend with `pymupdf` (`fitz`).
   - `pyproject.toml`: dependency changed from `pypdf>=4.0` to `pymupdf>=1.24`.
