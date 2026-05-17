@@ -24,3 +24,7 @@ Pages are separated by `---` in the output.
 
 - Text-based PDFs only. Image-only PDFs produce no output.
 - Requires Python 3.11+.
+
+## Dev
+
+For local bulk conversion of files under `samples/`, see [scripts/convert_samples_pdf2md.md](scripts/convert_samples_pdf2md.md).
