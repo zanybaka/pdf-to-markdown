@@ -2,14 +2,14 @@ import argparse
 import sys
 from pathlib import Path
 
-import pypdf
+import fitz
 
 
 def convert(pdf_path: Path) -> str:
-    reader = pypdf.PdfReader(pdf_path)
+    doc = fitz.open(pdf_path)
     pages = []
-    for page in reader.pages:
-        text = page.extract_text() or ""
+    for page in doc:
+        text = page.get_text("text") or ""
         if text.strip():
             pages.append(text.strip())
     return "\n\n---\n\n".join(pages)
