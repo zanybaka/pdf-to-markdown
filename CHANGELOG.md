@@ -1,0 +1,12 @@
+# Changelog
+
+## Unreleased
+
+### Changed
+
+- **BACKEND-004** (branch `backend/docling`): Project metadata uses `license = "AGPL-3.0-only"` and the `LICENSE` file is the full GNU Affero General Public License version 3. `pymupdf>=1.0` is listed explicitly alongside `docling>=2.0` so the PyMuPDF (AGPL) linkage is reflected in packaged dependencies.
+
+### Added
+
+- **BACKEND-005** (branch `backend/docling`): Added `RESEARCH.md` documenting docling pipeline internals, PyMuPDF fallback design, performance benchmarks (0.24 s/page warm, ~1.2 s/page cold-start wall-clock on M4), known limitations, and dependency licence table.
+- **BACKEND-003** (branch `backend/docling`): Docling backend using IBM's `docling` library (MIT license). Uses `DocumentConverter` + `result.document.export_to_markdown()` for high-fidelity Markdown with preserved section hierarchy, tables, and lists. MPS is auto-selected on Apple Silicon via PyTorch AUTO mode. Dependency changed from `pypdf>=4.0` to `docling>=2.0`.
