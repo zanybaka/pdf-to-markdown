@@ -5,13 +5,13 @@ Uses the converter from `src/` in your working tree (no need to reinstall the `p
 From the repo root:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+python3 -m venv ~/.venv/pdf-to-markdown
+source ~/.venv/pdf-to-markdown/bin/activate
 pip install -e .
 python scripts/convert_samples_pdf2md.py
 ```
 
-On Windows (`cmd`): replace the activate step with `.venv\Scripts\activate.bat`. On PowerShell: `.venv\Scripts\Activate.ps1`.
+On Windows (`cmd`): replace the activate step with `%USERPROFILE%\.venv\pdf-to-markdown\Scripts\activate.bat`. On PowerShell: `%USERPROFILE%\.venv\pdf-to-markdown\Scripts\Activate.ps1`.
 
 Dry run (prints planned actions only, no imports):
 

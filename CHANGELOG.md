@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Pinned `transformers==5.8.1` to avoid a `transformers 5.9.0` RT-DETRv2 regression that creates unsupported `float64` tensors on Apple MPS during Docling layout inference. The converter also retries the same PDF on CPU when this MPS error is detected, so future upstream device regressions fail over instead of aborting conversion.
 - **BACKEND-004** (branch `backend/docling`): Project metadata uses `license = "AGPL-3.0-only"` and the `LICENSE` file is the full GNU Affero General Public License version 3. `pymupdf>=1.0` is listed explicitly alongside `docling>=2.0` so the PyMuPDF (AGPL) linkage is reflected in packaged dependencies.
 
 ### Added

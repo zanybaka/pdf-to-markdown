@@ -4,8 +4,14 @@ import sys
 from pathlib import Path
 
 import fitz
-from docling.document_converter import DocumentConverter
+from docling.datamodel.base_models import InputFormat
+from docling.datamodel.pipeline_options import PdfPipelineOptions
+from docling.document_converter import DocumentConverter, PdfFormatOption
+from docling.exceptions import ConversionError
 from docling_core.types.doc import PictureItem
+
+
+MPS_FLOAT64_ERROR = "Cannot convert a MPS Tensor to float64 dtype"
 
 
 def _picture_texts(mupdf: fitz.Document, result) -> list[str]:
@@ -81,9 +87,29 @@ def _inject_links(markdown: str, links: list[tuple[str, str]]) -> str:
     return result
 
 
+def _document_converter(device: str | None = None) -> DocumentConverter:
+    if device is None:
+        return DocumentConverter()
+
+    options = PdfPipelineOptions()
+    options.accelerator_options.device = device
+    return DocumentConverter(
+        format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)}
+    )
+
+
+def _is_mps_float64_error(exc: ConversionError) -> bool:
+    return MPS_FLOAT64_ERROR in str(exc)
+
+
 def convert(pdf_path: Path) -> str:
-    converter = DocumentConverter()
-    result = converter.convert(pdf_path)
+    converter = _document_converter()
+    try:
+        result = converter.convert(pdf_path)
+    except ConversionError as exc:
+        if not _is_mps_float64_error(exc):
+            raise
+        result = _document_converter("cpu").convert(pdf_path)
 
     mupdf = fitz.open(pdf_path)
     picture_texts = _picture_texts(mupdf, result)
