@@ -102,8 +102,17 @@ def _is_mps_float64_error(exc: ConversionError) -> bool:
     return MPS_FLOAT64_ERROR in str(exc)
 
 
-def convert(pdf_path: Path) -> str:
-    converter = _document_converter()
+def create_docling_converter() -> DocumentConverter:
+    """Create a Docling converter that can be reused across many PDFs."""
+    return _document_converter()
+
+
+def convert_with_converter(pdf_path: Path, converter: DocumentConverter) -> str:
+    """Convert one PDF using an existing converter.
+
+    Use this for bulk conversion to avoid reloading Docling models for every file.
+    For one-off conversion, use convert().
+    """
     try:
         result = converter.convert(pdf_path)
     except ConversionError as exc:
@@ -111,14 +120,19 @@ def convert(pdf_path: Path) -> str:
             raise
         result = _document_converter("cpu").convert(pdf_path)
 
-    mupdf = fitz.open(pdf_path)
-    picture_texts = _picture_texts(mupdf, result)
-    links = _extract_links(mupdf)
+    with fitz.open(pdf_path) as mupdf:
+        picture_texts = _picture_texts(mupdf, result)
+        links = _extract_links(mupdf)
 
     markdown = result.document.export_to_markdown()
     markdown = _inject_picture_texts(markdown, picture_texts)
     markdown = _inject_links(markdown, links)
     return markdown
+
+
+def convert(pdf_path: Path) -> str:
+    """Convert one PDF to Markdown."""
+    return convert_with_converter(pdf_path, create_docling_converter())
 
 
 def main() -> None:

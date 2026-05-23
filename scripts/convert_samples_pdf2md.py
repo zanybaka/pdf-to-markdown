@@ -14,7 +14,9 @@ import argparse
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from time import perf_counter
 
 
 def repo_root() -> Path:
@@ -31,11 +33,11 @@ def prepend_repo_src(root: Path) -> None:
         sys.path.insert(0, str(src))
 
 
-def get_local_convert(root: Path):
+def get_local_conversion_helpers(root: Path):
     prepend_repo_src(root)
-    from pdf_to_markdown.cli import convert as convert_fn
+    from pdf_to_markdown.cli import create_docling_converter, convert_with_converter
 
-    return convert_fn
+    return create_docling_converter, convert_with_converter
 
 
 def main() -> int:
@@ -61,7 +63,9 @@ def main() -> int:
     args = parser.parse_args()
 
     root = repo_root()
-    samples_dir = (args.samples_dir if args.samples_dir is not None else root / "samples").resolve()
+    samples_dir = (
+        args.samples_dir if args.samples_dir is not None else root / "samples"
+    ).resolve()
 
     if not samples_dir.is_dir():
         print(f"Error: samples directory not found: {samples_dir}", file=sys.stderr)
@@ -73,7 +77,8 @@ def main() -> int:
         return 1
 
     pdf2md_exe: str | None = None
-    convert_pdf = None
+    convert_pdf: Callable[[Path], str] | None = None
+    bulk_start = perf_counter()
 
     if args.via_cli:
         pdf2md_exe = shutil.which("pdf2md")
@@ -85,7 +90,18 @@ def main() -> int:
             )
             return 1
     elif not args.dry_run:
-        convert_pdf = get_local_convert(root)
+        create_converter, convert_with_converter = get_local_conversion_helpers(root)
+        converter = create_converter()
+        print(
+            f"Initialized one Docling converter for {len(pdfs)} PDF file(s).",
+            file=sys.stderr,
+        )
+
+        def local_convert_pdf(pdf: Path) -> str:
+            return convert_with_converter(pdf, converter)
+
+        convert_pdf = local_convert_pdf
+
     for pdf in pdfs:
         out_md = pdf.with_suffix(".md")
         if args.dry_run:
@@ -93,19 +109,36 @@ def main() -> int:
                 exe = pdf2md_exe or "pdf2md"
                 print(f"{exe} {pdf} -o {out_md}")
             else:
-                print(f"{pdf} -> {out_md}  (pdf_to_markdown.cli.convert from {root / 'src'})")
+                print(
+                    f"{pdf} -> {out_md}  "
+                    f"(shared Docling converter from {root / 'src'})"
+                )
             continue
         try:
+            file_start = perf_counter()
             if args.via_cli:
                 subprocess.run([pdf2md_exe, str(pdf), "-o", str(out_md)], check=True)
             else:
+                if convert_pdf is None:
+                    raise RuntimeError("Local converter was not initialized")
                 out_md.write_text(convert_pdf(pdf), encoding="utf-8")
+            print(
+                f"Converted {pdf} -> {out_md} in {perf_counter() - file_start:.2f}s",
+                file=sys.stderr,
+            )
         except subprocess.CalledProcessError as e:
             print(f"Error: pdf2md failed for {pdf} (exit {e.returncode})", file=sys.stderr)
             return e.returncode or 1
         except OSError as e:
             print(f"Error writing {out_md}: {e}", file=sys.stderr)
             return 1
+
+    if not args.dry_run:
+        print(
+            f"Finished {len(pdfs)} PDF file(s) "
+            f"in {perf_counter() - bulk_start:.2f}s",
+            file=sys.stderr,
+        )
 
     return 0
 
